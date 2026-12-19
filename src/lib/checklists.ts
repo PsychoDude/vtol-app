@@ -36,7 +36,7 @@ export const checklistStruct = [
 				file: 'takeoff-CATOBAR',
 				for: 'F-45A',
 				related: {
-					carrier: ['reference-card', 'departure', 'flightdeck-overview', 'case-1', 'case-3'],
+					carrier: ['reference-card', '1-departure', 'flightdeck-overview', 'case-1', 'case-3'],
 					f45a: ['landing-runway', 'landing-CATOBAR-preface', 'landing-vtol', 'vcap']
 				},
 				showGlobal: true,
@@ -166,7 +166,7 @@ export const checklistStruct = [
 				file: 'takeoff-CATOBAR',
 				for: 'F/A-26B',
 				related: {
-					carrier: ['reference-card', 'departure', 'flightdeck-overview', 'case-1', 'case-3'],
+					carrier: ['reference-card', '1-departure', 'flightdeck-overview', 'case-1', 'case-3'],
 					fa26b: ['landing-runway', 'landing-CATOBAR-preface']
 				},
 				showGlobal: true,
@@ -262,7 +262,7 @@ export const checklistStruct = [
 				file: 'takeoff-CATOBAR',
 				for: 'EF-24G',
 				related: {
-					carrier: ['reference-card', 'departure', 'flightdeck-overview', 'case-1', 'case-3'],
+					carrier: ['reference-card', '1-departure', 'flightdeck-overview', 'case-1', 'case-3'],
 					ef24g: ['wings', 'landing-runway', 'landing-CATOBAR-preface']
 				},
 				showGlobal: true,
@@ -436,7 +436,7 @@ export const checklistStruct = [
 				file: 'takeoff-CATOBAR',
 				for: 'T-55',
 				related: {
-					carrier: ['reference-card', 'departure', 'flightdeck-overview', 'case-1', 'case-3'],
+					carrier: ['reference-card', '1-departure', 'flightdeck-overview', 'case-1', 'case-3'],
 					t55: ['landing-runway', 'landing-CATOBAR-preface']
 				},
 				showGlobal: true,
@@ -476,7 +476,7 @@ export const checklistStruct = [
 			},
 			{
 				type: 'aircraft',
-				name: 'Reponsabilities',
+				name: 'Responsibilities',
 				file: 'basic-resp',
 				for: 'T-55',
 				related: { t55: ['basic-ops', 'basic-page'] },
@@ -959,7 +959,7 @@ export const checklistStruct = [
 				related: {
 					global: [
 						'gps-guided-missiles',
-						'laser-guided-missles',
+						'laser-guided-missiles',
 						'unguided-missiles',
 						'anti-rad-missiles',
 						'aim-missiles'
@@ -1301,7 +1301,7 @@ export const checklistStruct = [
 				file: 'takeoff-CATOBAR',
 				for: 'SU-47M',
 				related: {
-					carrier: ['reference-card', 'departure', 'flightdeck-overview', 'case-1', 'case-3'],
+					carrier: ['reference-card', '1-departure', 'flightdeck-overview', 'case-1', 'case-3'],
 					su47m: ['landing-runway', 'landing-CATOBAR-preface']
 				},
 				showGlobal: true,
@@ -1429,7 +1429,7 @@ export const checklistStruct = [
 				name: 'Startup',
 				file: 'startup',
 				for: 'A-10D',
-				related: { f16c: ['takeoff-runway'] },
+				related: { a10d: ['takeoff-runway'] },
 				showGlobal: true,
 				showEmergencies: false
 			},
@@ -1438,7 +1438,7 @@ export const checklistStruct = [
 				name: 'Takeoff (RWY)',
 				file: 'takeoff-runway',
 				for: 'A-10D',
-				related: { f16c: ['landing-runway'] },
+				related: { a10d: ['landing-runway'] },
 				showGlobal: true,
 				showEmergencies: true
 			},
@@ -1547,7 +1547,7 @@ export const checklistStruct = [
 			},
 			{
 				type: 'aircraft',
-				name: 'Reponsabilities',
+				name: 'Responsibilities',
 				file: 'basic-resp',
 				for: 'AH-6',
 				related: { ah6: ['weapons'] },
