@@ -13,6 +13,8 @@
 <Nav curac={data.curac} />
 
 <div class="my-5 flex flex-col gap-5">
+	<!-- content is markdown compiled at build time from files in this repo, so it is trusted -->
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html data.content}
 </div>
 

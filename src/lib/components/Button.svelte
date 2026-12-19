@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import type { BtnData } from '#lib/types.ts';
 
 	let { type, name, file, aircraft, showCurac, siteBtn, sitePage, homeBtn, curac }: BtnData =
@@ -41,59 +42,66 @@
 	const mainBtns = homeButton() ? 'rounded h-70' : '';
 
 	function aircraftRedirect(plane: string) {
-		goto(`/${plane}?curac=${plane}`);
+		goto(resolve(`/[aircraft]?curac=${plane}`, { aircraft: plane }));
 	}
 
 	function checklistRedirect(plane: string, file: string) {
 		if (curac?.aircraft) {
-			goto(`/${plane}/${file}?curac=${curac.aircraft}`);
+			goto(resolve(`/[aircraft]/[file]?curac=${curac.aircraft}`, { aircraft: plane, file }));
 		} else {
-			goto(`/${plane}/${file}?curac=${plane}`);
+			goto(resolve(`/[aircraft]/[file]?curac=${plane}`, { aircraft: plane, file }));
 		}
 	}
 
 	function emergencyRedirect(plane: string, file: string) {
 		if (curac?.aircraft) {
-			goto(`/${plane}/emergency/${file}?curac=${curac.aircraft}`);
+			goto(
+				resolve(`/[aircraft]/emergency/[file]?curac=${curac.aircraft}`, {
+					aircraft: plane,
+					file
+				})
+			);
 		} else {
-			goto(`/${plane}/emergency/${file}?curac=${plane}`);
+			goto(resolve(`/[aircraft]/emergency/[file]?curac=${plane}`, { aircraft: plane, file }));
 		}
 	}
 
 	function siteRedirect(file: string) {
 		if (curac?.aircraft) {
-			goto(`/site/${file}?curac=${curac.aircraft}`);
+			goto(resolve(`/site/[file]?curac=${curac.aircraft}`, { file }));
 		} else {
-			goto(`/site/${file}`);
+			goto(resolve('/site/[file]', { file }));
 		}
 	}
 
 	function backAcRedirect() {
-		if (curac?.aircraft) goto(`/${curac.aircraft}?curac=${curac.aircraft}`);
+		if (curac?.aircraft) {
+			goto(resolve(`/[aircraft]?curac=${curac.aircraft}`, { aircraft: curac.aircraft }));
+		}
 	}
 
 	function caseOneRedirect(plane: string, file: string) {
 		if (curac?.aircraft) {
-			goto(`/${plane}/case-1/${file}?curac=${curac.aircraft}`);
+			goto(resolve(`/[aircraft]/case-1/[file]?curac=${curac.aircraft}`, { aircraft: plane, file }));
 		} else if (plane !== 'carrier' && plane !== 'global') {
-			goto(`/${plane}/case-1/${file}?curac=${plane}`);
+			goto(resolve(`/[aircraft]/case-1/[file]?curac=${plane}`, { aircraft: plane, file }));
 		} else {
-			goto(`/${plane}/case-1/${file}`);
+			goto(resolve('/[aircraft]/case-1/[file]', { aircraft: plane, file }));
 		}
 	}
 
 	function caseThreeRedirect(plane: string, file: string) {
 		if (curac?.aircraft) {
-			goto(`/${plane}/case-3/${file}?curac=${curac.aircraft}`);
+			goto(resolve(`/[aircraft]/case-3/[file]?curac=${curac.aircraft}`, { aircraft: plane, file }));
 		} else if (plane !== 'carrier' && plane !== 'global') {
-			goto(`/${plane}/case-3/${file}?curac=${plane}`);
+			goto(resolve(`/[aircraft]/case-3/[file]?curac=${plane}`, { aircraft: plane, file }));
 		} else {
-			goto(`/${plane}/case-3/${file}`);
+			goto(resolve('/[aircraft]/case-3/[file]', { aircraft: plane, file }));
 		}
 	}
 
 	function homeRedirect() {
-		goto('/');
+		goto(resolve('/'));
 	}
 </script>
 
