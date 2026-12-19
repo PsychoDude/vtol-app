@@ -25,9 +25,9 @@ export default defineConfig(() => ({
 	],
 
 	test: {
-		workspace: [
+		projects: [
 			{
-				extends: './vite.config.ts',
+				extends: true,
 				plugins: [svelteTesting()],
 
 				test: {
@@ -40,7 +40,7 @@ export default defineConfig(() => ({
 				}
 			},
 			{
-				extends: './vite.config.ts',
+				extends: true,
 
 				test: {
 					name: 'server',
