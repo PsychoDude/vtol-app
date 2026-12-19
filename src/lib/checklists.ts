@@ -1,3 +1,5 @@
+import type { AircraftChecklists, EmergencyChecklists, SiteItem } from './types.ts';
+
 export const checklistStruct = [
 	{
 		aircraft: 'f45a',
@@ -1676,7 +1678,7 @@ export const checklistStruct = [
 			}
 		]
 	}
-];
+] satisfies AircraftChecklists[];
 
 export const siteChecklistStruct = [
 	{
@@ -1689,7 +1691,7 @@ export const siteChecklistStruct = [
 		file: 'licenses',
 		related: ['credits']
 	}
-];
+] satisfies SiteItem[];
 
 export const emergencyChecklistsStruct = [
 	{
@@ -2018,7 +2020,7 @@ export const emergencyChecklistsStruct = [
 			}
 		]
 	}
-];
+] satisfies EmergencyChecklists[];
 
 export function getRelatedChecklistsByAircraftAndFile(aircraft: string, file: string) {
 	const checklist = checklistStruct.find(

@@ -26,6 +26,7 @@ export interface ChecklistItem {
 export interface SiteItem {
 	name: string;
 	file: string;
+	related?: string[];
 }
 
 export interface AircraftChecklists {
