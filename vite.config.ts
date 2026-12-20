@@ -8,6 +8,9 @@ import { defineConfig } from 'vite';
 
 export default defineConfig(() => ({
 	plugins: [
+		// mdsvex 1.x is a Vite plugin (it compiles .svx before sveltekit does);
+		// in 0.x it was a svelte preprocessor inside skit's `preprocess`.
+		mdsvex({ extensions: ['.svx'] }),
 		sveltekit({
 			adapter: adapter({
 				// default options are shown. On some platforms
@@ -19,7 +22,7 @@ export default defineConfig(() => ({
 				strict: false
 			}),
 			extensions: ['.svelte', '.svx'],
-			preprocess: [mdsvex({ extensions: ['.svx'] }), vitePreprocess()]
+			preprocess: [vitePreprocess()]
 		}),
 		tailwindcss()
 	],
