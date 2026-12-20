@@ -1,3 +1,201 @@
+import type {
+	AircraftChecklists,
+	ChecklistItem,
+	EmergencyChecklist,
+	EmergencyChecklists,
+	SiteItem
+} from './types.ts';
+
+/**
+ * Shared checklist builders.
+ *
+ * Most aircraft share identical checklist groups (carrier landings, weapons,
+ * simple runway ops) and identical emergency sets. These were previously
+ * copy-pasted per aircraft, which is how drifted entries like
+ * `carrier/departure` vs `1-departure` and the f16c/a10d related keys crept
+ * in. The builders keep the shared groups in one place; the data-integrity
+ * tests in checklists.test.ts guard the result.
+ */
+
+/** Carrier checklists shown next to carrier takeoffs. */
+const CARRIER_DEPARTURE_REFS = [
+	'reference-card',
+	'1-departure',
+	'flightdeck-overview',
+	'case-1',
+	'case-3'
+];
+/** Carrier checklists shown next to carrier landings. */
+const CARRIER_LAUNCH_REFS = [
+	'reference-card',
+	'waveoff',
+	'lso-guidance',
+	'symbology',
+	'case-1',
+	'case-3'
+];
+
+function catobarStartup(ac: string, forName: string): ChecklistItem {
+	return {
+		type: 'aircraft',
+		name: 'Startup',
+		file: 'startup',
+		for: forName,
+		related: { [ac]: ['takeoff-runway', 'takeoff-CATOBAR'] },
+		showGlobal: true,
+		showEmergencies: false
+	};
+}
+
+/** Takeoff/landing group for aircraft that operate from carriers. */
+function catobarChecklists(ac: string, forName: string): ChecklistItem[] {
+	return [
+		{
+			type: 'aircraft',
+			name: 'Takeoff (RWY)',
+			file: 'takeoff-runway',
+			for: forName,
+			related: { [ac]: ['landing-runway', 'landing-CATOBAR-preface'] },
+			showGlobal: true,
+			showEmergencies: true
+		},
+		{
+			type: 'aircraft',
+			name: 'Landing (RWY)',
+			file: 'landing-runway',
+			for: forName,
+			showGlobal: true,
+			showEmergencies: true
+		},
+		{
+			type: 'aircraft',
+			name: 'Takeoff (CARRIER)',
+			file: 'takeoff-CATOBAR',
+			for: forName,
+			related: {
+				carrier: CARRIER_DEPARTURE_REFS,
+				[ac]: ['landing-runway', 'landing-CATOBAR-preface']
+			},
+			showGlobal: true,
+			showEmergencies: true
+		},
+		{
+			type: 'page',
+			name: 'Landing (CARRIER)',
+			file: 'landing-CATOBAR-preface',
+			for: forName,
+			related: {
+				[ac]: ['landing-CATOBAR'],
+				carrier: CARRIER_LAUNCH_REFS
+			},
+			showGlobal: true,
+			showEmergencies: false
+		},
+		{
+			type: 'aircraft',
+			name: 'Carrier Landing',
+			file: 'landing-CATOBAR',
+			for: forName,
+			related: { carrier: CARRIER_LAUNCH_REFS },
+			showGlobal: false,
+			showEmergencies: true
+		}
+	];
+}
+
+function weaponChecklists(
+	ac: string,
+	forName: string,
+	weaponsType: 'aircraft' | 'page',
+	weaponsExtra: string[] = []
+): ChecklistItem[] {
+	return [
+		{
+			type: weaponsType,
+			name: 'Weapons',
+			file: 'weapons',
+			for: forName,
+			related: { [ac]: ['missiles', 'bombs', ...weaponsExtra] },
+			showGlobal: true,
+			showEmergencies: true
+		},
+		{
+			type: 'aircraft',
+			name: 'Missiles',
+			file: 'missiles',
+			for: forName,
+			related: { [ac]: ['bombs', 'weapons'] },
+			showGlobal: false,
+			showEmergencies: true
+		},
+		{
+			type: 'aircraft',
+			name: 'Bombs',
+			file: 'bombs',
+			for: forName,
+			related: { [ac]: ['missiles', 'weapons'], global: ['bombing'] },
+			showGlobal: false,
+			showEmergencies: true
+		}
+	];
+}
+
+/** Startup/takeoff/landing trio for runway-only aircraft. */
+function runwayChecklists(ac: string, forName: string): ChecklistItem[] {
+	return [
+		{
+			type: 'aircraft',
+			name: 'Startup',
+			file: 'startup',
+			for: forName,
+			related: { [ac]: ['takeoff-runway'] },
+			showGlobal: true,
+			showEmergencies: false
+		},
+		{
+			type: 'aircraft',
+			name: 'Takeoff (RWY)',
+			file: 'takeoff-runway',
+			for: forName,
+			related: { [ac]: ['landing-runway'] },
+			showGlobal: true,
+			showEmergencies: true
+		},
+		{
+			type: 'aircraft',
+			name: 'Landing (RWY)',
+			file: 'landing-runway',
+			for: forName,
+			showGlobal: true,
+			showEmergencies: true
+		}
+	];
+}
+
+const STANDARD_EMERGENCIES: [string, string][] = [
+	['Engine Failure', 'enginefailure'],
+	['Missile Impact', 'missileimpact'],
+	['Flight Controls Failure', 'flightcontrolfailure']
+];
+
+function emergencySet(
+	ac: string,
+	forName: string,
+	related: string[],
+	items: [string, string][] = STANDARD_EMERGENCIES
+): EmergencyChecklists {
+	return {
+		aircraft: ac,
+		checklists: items.map(([name, file]): EmergencyChecklist => ({
+			type: 'emergency',
+			name: name,
+			file: file,
+			for: forName,
+			related: related
+		}))
+	};
+}
+
 export const checklistStruct = [
 	{
 		aircraft: 'f45a',
@@ -36,7 +234,7 @@ export const checklistStruct = [
 				file: 'takeoff-CATOBAR',
 				for: 'F-45A',
 				related: {
-					carrier: ['reference-card', 'departure', 'flightdeck-overview', 'case-1', 'case-3'],
+					carrier: CARRIER_DEPARTURE_REFS,
 					f45a: ['landing-runway', 'landing-CATOBAR-preface', 'landing-vtol', 'vcap']
 				},
 				showGlobal: true,
@@ -49,7 +247,7 @@ export const checklistStruct = [
 				for: 'F-45A',
 				related: {
 					f45a: ['landing-CATOBAR'],
-					carrier: ['reference-card', 'waveoff', 'lso-guidance', 'symbology', 'case-1', 'case-3']
+					carrier: CARRIER_LAUNCH_REFS
 				},
 				showGlobal: true,
 				showEmergencies: false
@@ -60,7 +258,7 @@ export const checklistStruct = [
 				file: 'landing-CATOBAR',
 				for: 'F-45A',
 				related: {
-					carrier: ['reference-card', 'waveoff', 'lso-guidance', 'symbology', 'case-1', 'case-3']
+					carrier: CARRIER_LAUNCH_REFS
 				},
 				showGlobal: false,
 				showEmergencies: true
@@ -134,94 +332,9 @@ export const checklistStruct = [
 		name: 'F/A-26B Wasp',
 		type: 'aircraft',
 		checklists: [
-			{
-				type: 'aircraft',
-				name: 'Startup',
-				file: 'startup',
-				for: 'F/A-26B',
-				related: { fa26b: ['takeoff-runway', 'takeoff-CATOBAR'] },
-				showGlobal: true,
-				showEmergencies: false
-			},
-			{
-				type: 'aircraft',
-				name: 'Takeoff (RWY)',
-				file: 'takeoff-runway',
-				for: 'F/A-26B',
-				related: { fa26b: ['landing-runway', 'landing-CATOBAR-preface'] },
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Landing (RWY)',
-				file: 'landing-runway',
-				for: 'F/A-26B',
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Takeoff (CARRIER)',
-				file: 'takeoff-CATOBAR',
-				for: 'F/A-26B',
-				related: {
-					carrier: ['reference-card', 'departure', 'flightdeck-overview', 'case-1', 'case-3'],
-					fa26b: ['landing-runway', 'landing-CATOBAR-preface']
-				},
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'page',
-				name: 'Landing (CARRIER)',
-				file: 'landing-CATOBAR-preface',
-				for: 'F/A-26B',
-				related: {
-					fa26b: ['landing-CATOBAR'],
-					carrier: ['reference-card', 'waveoff', 'lso-guidance', 'symbology', 'case-1', 'case-3']
-				},
-				showGlobal: true,
-				showEmergencies: false
-			},
-			{
-				type: 'aircraft',
-				name: 'Carrier Landing',
-				file: 'landing-CATOBAR',
-				for: 'F/A-26B',
-				related: {
-					carrier: ['reference-card', 'waveoff', 'lso-guidance', 'symbology', 'case-1', 'case-3']
-				},
-				showGlobal: false,
-				showEmergencies: true
-			},
-			{
-				type: 'page',
-				name: 'Weapons',
-				file: 'weapons',
-				for: 'F/A-26B',
-				related: { fa26b: ['missiles', 'bombs'] },
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Missiles',
-				file: 'missiles',
-				for: 'F/A-26B',
-				related: { fa26b: ['bombs', 'weapons'] },
-				showGlobal: false,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Bombs',
-				file: 'bombs',
-				for: 'F/A-26B',
-				related: { fa26b: ['missiles', 'weapons'], global: ['bombing'] },
-				showGlobal: false,
-				showEmergencies: true
-			}
+			catobarStartup('fa26b', 'F/A-26B'),
+			...catobarChecklists('fa26b', 'F/A-26B'),
+			...weaponChecklists('fa26b', 'F/A-26B', 'page')
 		]
 	},
 	{
@@ -262,7 +375,7 @@ export const checklistStruct = [
 				file: 'takeoff-CATOBAR',
 				for: 'EF-24G',
 				related: {
-					carrier: ['reference-card', 'departure', 'flightdeck-overview', 'case-1', 'case-3'],
+					carrier: CARRIER_DEPARTURE_REFS,
 					ef24g: ['wings', 'landing-runway', 'landing-CATOBAR-preface']
 				},
 				showGlobal: true,
@@ -275,7 +388,7 @@ export const checklistStruct = [
 				for: 'EF-24G',
 				related: {
 					ef24g: ['wings', 'landing-CATOBAR'],
-					carrier: ['reference-card', 'waveoff', 'lso-guidance', 'symbology', 'case-1', 'case-3']
+					carrier: CARRIER_LAUNCH_REFS
 				},
 				showGlobal: true,
 				showEmergencies: false
@@ -287,7 +400,7 @@ export const checklistStruct = [
 				for: 'EF-24G',
 				related: {
 					ef24g: ['wings'],
-					carrier: ['reference-card', 'waveoff', 'lso-guidance', 'symbology', 'case-1', 'case-3']
+					carrier: CARRIER_LAUNCH_REFS
 				},
 				showGlobal: false,
 				showEmergencies: true
@@ -404,67 +517,8 @@ export const checklistStruct = [
 		name: 'T-55 Tyro',
 		type: 'aircraft',
 		checklists: [
-			{
-				type: 'aircraft',
-				name: 'Startup',
-				file: 'startup',
-				for: 'T-55',
-				related: { t55: ['takeoff-runway', 'takeoff-CATOBAR'] },
-				showGlobal: true,
-				showEmergencies: false
-			},
-			{
-				type: 'aircraft',
-				name: 'Takeoff (RWY)',
-				file: 'takeoff-runway',
-				for: 'T-55',
-				related: { t55: ['landing-runway', 'landing-CATOBAR-preface'] },
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Landing (RWY)',
-				file: 'landing-runway',
-				for: 'T-55',
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Takeoff (CARRIER)',
-				file: 'takeoff-CATOBAR',
-				for: 'T-55',
-				related: {
-					carrier: ['reference-card', 'departure', 'flightdeck-overview', 'case-1', 'case-3'],
-					t55: ['landing-runway', 'landing-CATOBAR-preface']
-				},
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'page',
-				name: 'Landing (CARRIER)',
-				file: 'landing-CATOBAR-preface',
-				for: 'T-55',
-				related: {
-					t55: ['landing-CATOBAR'],
-					carrier: ['reference-card', 'waveoff', 'lso-guidance', 'symbology', 'case-1', 'case-3']
-				},
-				showGlobal: true,
-				showEmergencies: false
-			},
-			{
-				type: 'aircraft',
-				name: 'Carrier Landing',
-				file: 'landing-CATOBAR',
-				for: 'T-55',
-				related: {
-					carrier: ['reference-card', 'waveoff', 'lso-guidance', 'symbology', 'case-1', 'case-3']
-				},
-				showGlobal: false,
-				showEmergencies: true
-			},
+			catobarStartup('t55', 'T-55'),
+			...catobarChecklists('t55', 'T-55'),
 			{
 				type: 'page',
 				name: 'Basic Ops',
@@ -476,7 +530,7 @@ export const checklistStruct = [
 			},
 			{
 				type: 'aircraft',
-				name: 'Reponsabilities',
+				name: 'Responsibilities',
 				file: 'basic-resp',
 				for: 'T-55',
 				related: { t55: ['basic-ops', 'basic-page'] },
@@ -492,33 +546,7 @@ export const checklistStruct = [
 				showGlobal: false,
 				showEmergencies: false
 			},
-			{
-				type: 'aircraft',
-				name: 'Weapons',
-				file: 'weapons',
-				for: 'T-55',
-				related: { t55: ['missiles', 'bombs', 'basic-resp'] },
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Missiles',
-				file: 'missiles',
-				for: 'T-55',
-				related: { t55: ['bombs', 'weapons'] },
-				showGlobal: false,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Bombs',
-				file: 'bombs',
-				for: 'T-55',
-				related: { t55: ['missiles', 'weapons'], global: ['bombing'] },
-				showGlobal: false,
-				showEmergencies: true
-			}
+			...weaponChecklists('t55', 'T-55', 'aircraft', ['basic-resp'])
 		]
 	},
 	{
@@ -959,7 +987,7 @@ export const checklistStruct = [
 				related: {
 					global: [
 						'gps-guided-missiles',
-						'laser-guided-missles',
+						'laser-guided-missiles',
 						'unguided-missiles',
 						'anti-rad-missiles',
 						'aim-missiles'
@@ -1235,128 +1263,16 @@ export const checklistStruct = [
 		aircraft: 'f22a',
 		name: 'F-22A Raptor',
 		type: 'moddedac',
-		checklists: [
-			{
-				type: 'aircraft',
-				name: 'Startup',
-				file: 'startup',
-				for: 'F-22A',
-				related: { f22a: ['takeoff-runway'] },
-				showGlobal: true,
-				showEmergencies: false
-			},
-			{
-				type: 'aircraft',
-				name: 'Takeoff (RWY)',
-				file: 'takeoff-runway',
-				for: 'F-22A',
-				related: { f22a: ['landing-runway'] },
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Landing (RWY)',
-				file: 'landing-runway',
-				for: 'F-22A',
-				showGlobal: true,
-				showEmergencies: true
-			}
-		]
+		checklists: [...runwayChecklists('f22a', 'F-22A')]
 	},
 	{
 		aircraft: 'su47m',
 		name: 'SU-47M Berkut',
 		type: 'moddedac',
 		checklists: [
-			{
-				type: 'aircraft',
-				name: 'Startup',
-				file: 'startup',
-				for: 'SU-47M',
-				related: { su47m: ['takeoff-runway', 'takeoff-CATOBAR'] },
-				showGlobal: true,
-				showEmergencies: false
-			},
-			{
-				type: 'aircraft',
-				name: 'Takeoff (RWY)',
-				file: 'takeoff-runway',
-				for: 'SU-47M',
-				related: { su47m: ['landing-runway', 'landing-CATOBAR-preface'] },
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Landing (RWY)',
-				file: 'landing-runway',
-				for: 'SU-47M',
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Takeoff (CARRIER)',
-				file: 'takeoff-CATOBAR',
-				for: 'SU-47M',
-				related: {
-					carrier: ['reference-card', 'departure', 'flightdeck-overview', 'case-1', 'case-3'],
-					su47m: ['landing-runway', 'landing-CATOBAR-preface']
-				},
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'page',
-				name: 'Landing (CARRIER)',
-				file: 'landing-CATOBAR-preface',
-				for: 'SU-47M',
-				related: {
-					su47m: ['landing-CATOBAR'],
-					carrier: ['reference-card', 'waveoff', 'lso-guidance', 'symbology', 'case-1', 'case-3']
-				},
-				showGlobal: true,
-				showEmergencies: false
-			},
-			{
-				type: 'aircraft',
-				name: 'Carrier Landing',
-				file: 'landing-CATOBAR',
-				for: 'SU-47M',
-				related: {
-					carrier: ['reference-card', 'waveoff', 'lso-guidance', 'symbology', 'case-1', 'case-3']
-				},
-				showGlobal: false,
-				showEmergencies: true
-			},
-			{
-				type: 'page',
-				name: 'Weapons',
-				file: 'weapons',
-				for: 'SU-47M',
-				related: { su47m: ['missiles', 'bombs'] },
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Missiles',
-				file: 'missiles',
-				for: 'SU-47M',
-				related: { su47m: ['bombs', 'weapons'] },
-				showGlobal: false,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Bombs',
-				file: 'bombs',
-				for: 'SU-47M',
-				related: { su47m: ['missiles', 'weapons'], global: ['bombing'] },
-				showGlobal: false,
-				showEmergencies: true
-			}
+			catobarStartup('su47m', 'SU-47M'),
+			...catobarChecklists('su47m', 'SU-47M'),
+			...weaponChecklists('su47m', 'SU-47M', 'page')
 		]
 	},
 	{
@@ -1364,59 +1280,8 @@ export const checklistStruct = [
 		name: 'F-16C Viper',
 		type: 'moddedac',
 		checklists: [
-			{
-				type: 'aircraft',
-				name: 'Startup',
-				file: 'startup',
-				for: 'F-16C',
-				related: { f16c: ['takeoff-runway'] },
-				showGlobal: true,
-				showEmergencies: false
-			},
-			{
-				type: 'aircraft',
-				name: 'Takeoff (RWY)',
-				file: 'takeoff-runway',
-				for: 'F-16C',
-				related: { f16c: ['landing-runway'] },
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Landing (RWY)',
-				file: 'landing-runway',
-				for: 'F-16C',
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Weapons',
-				file: 'weapons',
-				for: 'F-16C',
-				showGlobal: true,
-				related: { f16c: ['missiles', 'bombs'] },
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Missiles',
-				file: 'missiles',
-				for: 'F-16C',
-				related: { f16c: ['bombs', 'weapons'] },
-				showGlobal: false,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Bombs',
-				file: 'bombs',
-				for: 'F-16C',
-				related: { f16c: ['missiles', 'weapons'], global: ['bombing'] },
-				showGlobal: false,
-				showEmergencies: true
-			}
+			...runwayChecklists('f16c', 'F-16C'),
+			...weaponChecklists('f16c', 'F-16C', 'aircraft')
 		]
 	},
 	{
@@ -1424,59 +1289,8 @@ export const checklistStruct = [
 		name: 'A-10D Warthog',
 		type: 'moddedac',
 		checklists: [
-			{
-				type: 'aircraft',
-				name: 'Startup',
-				file: 'startup',
-				for: 'A-10D',
-				related: { f16c: ['takeoff-runway'] },
-				showGlobal: true,
-				showEmergencies: false
-			},
-			{
-				type: 'aircraft',
-				name: 'Takeoff (RWY)',
-				file: 'takeoff-runway',
-				for: 'A-10D',
-				related: { f16c: ['landing-runway'] },
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Landing (RWY)',
-				file: 'landing-runway',
-				for: 'A-10D',
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Weapons',
-				file: 'weapons',
-				for: 'A-10D',
-				related: { a10d: ['missiles', 'bombs'] },
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Missiles',
-				file: 'missiles',
-				for: 'A-10D',
-				related: { a10d: ['bombs', 'weapons'] },
-				showGlobal: false,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Bombs',
-				file: 'bombs',
-				for: 'A-10D',
-				related: { a10d: ['missiles', 'weapons'], global: ['bombing'] },
-				showGlobal: false,
-				showEmergencies: true
-			}
+			...runwayChecklists('a10d', 'A-10D'),
+			...weaponChecklists('a10d', 'A-10D', 'aircraft')
 		]
 	},
 	{
@@ -1547,7 +1361,7 @@ export const checklistStruct = [
 			},
 			{
 				type: 'aircraft',
-				name: 'Reponsabilities',
+				name: 'Responsibilities',
 				file: 'basic-resp',
 				for: 'AH-6',
 				related: { ah6: ['weapons'] },
@@ -1560,123 +1374,18 @@ export const checklistStruct = [
 		aircraft: 'f5e',
 		name: 'F-5E Tiger III',
 		type: 'moddedac',
-		checklists: [
-			{
-				type: 'aircraft',
-				name: 'Startup',
-				file: 'startup',
-				for: 'F-5E',
-				related: { f5e: ['takeoff-runway'] },
-				showGlobal: true,
-				showEmergencies: false
-			},
-			{
-				type: 'aircraft',
-				name: 'Takeoff (RWY)',
-				file: 'takeoff-runway',
-				for: 'F-5E',
-				related: { f5e: ['landing-runway'] },
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Landing (RWY)',
-				file: 'landing-runway',
-				for: 'F-5E',
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Weapons',
-				file: 'weapons',
-				for: 'F-5E',
-				showGlobal: true,
-				related: { f5e: ['missiles', 'bombs'] },
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Missiles',
-				file: 'missiles',
-				for: 'F-5E',
-				related: { f5e: ['bombs', 'weapons'] },
-				showGlobal: false,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Bombs',
-				file: 'bombs',
-				for: 'F-5E',
-				related: { f5e: ['missiles', 'weapons'], global: ['bombing'] },
-				showGlobal: false,
-				showEmergencies: true
-			}
-		]
+		checklists: [...runwayChecklists('f5e', 'F-5E'), ...weaponChecklists('f5e', 'F-5E', 'aircraft')]
 	},
 	{
 		aircraft: 'av8b',
 		name: 'AV-8B Harrier II',
 		type: 'moddedac',
 		checklists: [
-			{
-				type: 'aircraft',
-				name: 'Startup',
-				file: 'startup',
-				for: 'AV-8B',
-				related: { av8b: ['takeoff-runway'] },
-				showGlobal: true,
-				showEmergencies: false
-			},
-			{
-				type: 'aircraft',
-				name: 'Takeoff (RWY)',
-				file: 'takeoff-runway',
-				for: 'AV-8B',
-				related: { av8b: ['landing-runway'] },
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Landing (RWY)',
-				file: 'landing-runway',
-				for: 'AV-8B',
-				showGlobal: true,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Weapons',
-				file: 'weapons',
-				for: 'AV-8B',
-				showGlobal: true,
-				related: { av8b: ['missiles', 'bombs'] },
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Missiles',
-				file: 'missiles',
-				for: 'AV-8B',
-				related: { av8b: ['bombs', 'weapons'] },
-				showGlobal: false,
-				showEmergencies: true
-			},
-			{
-				type: 'aircraft',
-				name: 'Bombs',
-				file: 'bombs',
-				for: 'AV-8B',
-				related: { av8b: ['missiles', 'weapons'], global: ['bombing'] },
-				showGlobal: false,
-				showEmergencies: true
-			}
+			...runwayChecklists('av8b', 'AV-8B'),
+			...weaponChecklists('av8b', 'AV-8B', 'aircraft')
 		]
 	}
-];
+] satisfies AircraftChecklists[];
 
 export const siteChecklistStruct = [
 	{
@@ -1689,336 +1398,51 @@ export const siteChecklistStruct = [
 		file: 'licenses',
 		related: ['credits']
 	}
-];
+] satisfies SiteItem[];
 
 export const emergencyChecklistsStruct = [
-	{
-		aircraft: 'f45a',
-		checklists: [
-			{
-				type: 'emergency',
-				name: 'Engine Failure',
-				file: 'enginefailure',
-				for: 'F-45A',
-				related: ['landing-runway', 'landing-CATOBAR-preface', 'landing-vtol']
-			},
-			{
-				type: 'emergency',
-				name: 'Missile Impact',
-				file: 'missileimpact',
-				for: 'F-45A',
-				related: ['landing-runway', 'landing-CATOBAR-preface', 'landing-vtol']
-			},
-			{
-				type: 'emergency',
-				name: 'Flight Controls Failure',
-				file: 'flightcontrolfailure',
-				for: 'F-45A',
-				related: ['landing-runway', 'landing-CATOBAR-preface', 'landing-vtol']
-			}
+	emergencySet('f45a', 'F-45A', ['landing-runway', 'landing-CATOBAR-preface', 'landing-vtol']),
+	emergencySet('fa26b', 'F/A-26B', ['landing-runway', 'landing-CATOBAR-preface']),
+	emergencySet('ef24g', 'EF-24G', ['landing-runway', 'landing-CATOBAR-preface']),
+	emergencySet(
+		'ah94',
+		'AH-94',
+		['landing-vert', 'landing-rollhov'],
+		[
+			['Single Engine Failure', 'singleenginefailure'],
+			['Dual Engine Failure', 'dualenginefailure'],
+			['Anti-Torque Failure', 'antitorque'],
+			['Auto-Rotation', 'autorotation']
 		]
-	},
-	{
-		aircraft: 'fa26b',
-		checklists: [
-			{
-				type: 'emergency',
-				name: 'Engine Failure',
-				file: 'enginefailure',
-				for: 'F/A-26B',
-				related: ['landing-runway', 'landing-CATOBAR-preface']
-			},
-			{
-				type: 'emergency',
-				name: 'Missile Impact',
-				file: 'missileimpact',
-				for: 'F/A-26B',
-				related: ['landing-runway', 'landing-CATOBAR-preface']
-			},
-			{
-				type: 'emergency',
-				name: 'Flight Controls Failure',
-				file: 'flightcontrolfailure',
-				for: 'F/A-26B',
-				related: ['landing-runway', 'landing-CATOBAR-preface']
-			}
+	),
+	emergencySet('t55', 'T-55', ['landing-runway', 'landing-CATOBAR-preface']),
+	emergencySet('f22a', 'F-22A', ['landing-runway']),
+	emergencySet('su47m', 'SU-47M', ['landing-runway', 'landing-CATOBAR-preface']),
+	emergencySet('f16c', 'F-16C', ['landing-runway']),
+	emergencySet(
+		'a10d',
+		'A-10D',
+		['landing-runway'],
+		[
+			['Engine Failure', 'enginefailure'],
+			['Engine/APU Fire', 'fire'],
+			['Missile Impact', 'missileimpact'],
+			['Flight Controls Failure', 'flightcontrolfailure']
 		]
-	},
-	{
-		aircraft: 'ef24g',
-		checklists: [
-			{
-				type: 'emergency',
-				name: 'Engine Failure',
-				file: 'enginefailure',
-				for: 'EF-24G',
-				related: ['landing-runway', 'landing-CATOBAR-preface']
-			},
-			{
-				type: 'emergency',
-				name: 'Missile Impact',
-				file: 'missileimpact',
-				for: 'EF-24G',
-				related: ['landing-runway', 'landing-CATOBAR-preface']
-			},
-			{
-				type: 'emergency',
-				name: 'Flight Controls Failure',
-				file: 'flightcontrolfailure',
-				for: 'EF-24G',
-				related: ['landing-runway', 'landing-CATOBAR-preface']
-			}
+	),
+	emergencySet(
+		'ah6',
+		'AH-6',
+		['landing-vert', 'landing-hov'],
+		[
+			['Engine Failure', 'enginefailure'],
+			['Anti-Torque Failure', 'antitorque'],
+			['Auto-Rotation', 'autorotation']
 		]
-	},
-	{
-		aircraft: 'ah94',
-		checklists: [
-			{
-				type: 'emergency',
-				name: 'Single Engine Failure',
-				file: 'singleenginefailure',
-				for: 'AH-94',
-				related: ['landing-vert', 'landing-rollhov']
-			},
-			{
-				type: 'emergency',
-				name: 'Dual Engine Failure',
-				file: 'dualenginefailure',
-				for: 'AH-94',
-				related: ['landing-vert', 'landing-rollhov']
-			},
-			{
-				type: 'emergency',
-				name: 'Anti-Torque Failure',
-				file: 'antitorque',
-				for: 'AH-94',
-				related: ['landing-vert', 'landing-rollhov']
-			},
-			{
-				type: 'emergency',
-				name: 'Auto-Rotation',
-				file: 'autorotation',
-				for: 'AH-94',
-				related: ['landing-vert', 'landing-rollhov']
-			}
-		]
-	},
-	{
-		aircraft: 't55',
-		checklists: [
-			{
-				type: 'emergency',
-				name: 'Engine Failure',
-				file: 'enginefailure',
-				for: 'T-55',
-				related: ['landing-runway', 'landing-CATOBAR-preface']
-			},
-			{
-				type: 'emergency',
-				name: 'Missile Impact',
-				file: 'missileimpact',
-				for: 'T-55',
-				related: ['landing-runway', 'landing-CATOBAR-preface']
-			},
-			{
-				type: 'emergency',
-				name: 'Flight Controls Failure',
-				file: 'flightcontrolfailure',
-				for: 'T-55',
-				related: ['landing-runway', 'landing-CATOBAR-preface']
-			}
-		]
-	},
-	{
-		aircraft: 'f22a',
-		checklists: [
-			{
-				type: 'emergency',
-				name: 'Engine Failure',
-				file: 'enginefailure',
-				for: 'F-22A',
-				related: ['landing-runway']
-			},
-			{
-				type: 'emergency',
-				name: 'Missile Impact',
-				file: 'missileimpact',
-				for: 'F-22A',
-				related: ['landing-runway']
-			},
-			{
-				type: 'emergency',
-				name: 'Flight Controls Failure',
-				file: 'flightcontrolfailure',
-				for: 'F-22A',
-				related: ['landing-runway']
-			}
-		]
-	},
-	{
-		aircraft: 'su47m',
-		checklists: [
-			{
-				type: 'emergency',
-				name: 'Engine Failure',
-				file: 'enginefailure',
-				for: 'SU-47M',
-				related: ['landing-runway', 'landing-CATOBAR-preface']
-			},
-			{
-				type: 'emergency',
-				name: 'Missile Impact',
-				file: 'missileimpact',
-				for: 'SU-47M',
-				related: ['landing-runway', 'landing-CATOBAR-preface']
-			},
-			{
-				type: 'emergency',
-				name: 'Flight Controls Failure',
-				file: 'flightcontrolfailure',
-				for: 'SU-47M',
-				related: ['landing-runway', 'landing-CATOBAR-preface']
-			}
-		]
-	},
-	{
-		aircraft: 'f16c',
-		checklists: [
-			{
-				type: 'emergency',
-				name: 'Engine Failure',
-				file: 'enginefailure',
-				for: 'F-16C',
-				related: ['landing-runway']
-			},
-			{
-				type: 'emergency',
-				name: 'Missile Impact',
-				file: 'missileimpact',
-				for: 'F-16C',
-				related: ['landing-runway']
-			},
-			{
-				type: 'emergency',
-				name: 'Flight Controls Failure',
-				file: 'flightcontrolfailure',
-				for: 'F-16C',
-				related: ['landing-runway']
-			}
-		]
-	},
-	{
-		aircraft: 'a10d',
-		checklists: [
-			{
-				type: 'emergency',
-				name: 'Engine Failure',
-				file: 'enginefailure',
-				for: 'A-10D',
-				related: ['landing-runway']
-			},
-			{
-				type: 'emergency',
-				name: 'Engine/APU Fire',
-				file: 'fire',
-				for: 'A-10D',
-				related: ['landing-runway']
-			},
-			{
-				type: 'emergency',
-				name: 'Missile Impact',
-				file: 'missileimpact',
-				for: 'A-10D',
-				related: ['landing-runway']
-			},
-			{
-				type: 'emergency',
-				name: 'Flight Controls Failure',
-				file: 'flightcontrolfailure',
-				for: 'A-10D',
-				related: ['landing-runway']
-			}
-		]
-	},
-	{
-		aircraft: 'ah6',
-		checklists: [
-			{
-				type: 'emergency',
-				name: 'Engine Failure',
-				file: 'enginefailure',
-				for: 'AH-6',
-				related: ['landing-vert', 'landing-hov']
-			},
-			{
-				type: 'emergency',
-				name: 'Anti-Torque Failure',
-				file: 'antitorque',
-				for: 'AH-6',
-				related: ['landing-vert', 'landing-hov']
-			},
-			{
-				type: 'emergency',
-				name: 'Auto-Rotation',
-				file: 'autorotation',
-				for: 'AH-6',
-				related: ['landing-vert', 'landing-hov']
-			}
-		]
-	},
-	{
-		aircraft: 'f5e',
-		checklists: [
-			{
-				type: 'emergency',
-				name: 'Engine Failure',
-				file: 'enginefailure',
-				for: 'F-5E',
-				related: ['landing-runway']
-			},
-			{
-				type: 'emergency',
-				name: 'Missile Impact',
-				file: 'missileimpact',
-				for: 'F-5E',
-				related: ['landing-runway']
-			},
-			{
-				type: 'emergency',
-				name: 'Flight Controls Failure',
-				file: 'flightcontrolfailure',
-				for: 'F-5E',
-				related: ['landing-runway']
-			}
-		]
-	},
-	{
-		aircraft: 'av8b',
-		checklists: [
-			{
-				type: 'emergency',
-				name: 'Engine Failure',
-				file: 'enginefailure',
-				for: 'AV-8B',
-				related: ['landing-runway']
-			},
-			{
-				type: 'emergency',
-				name: 'Missile Impact',
-				file: 'missileimpact',
-				for: 'AV-8B',
-				related: ['landing-runway']
-			},
-			{
-				type: 'emergency',
-				name: 'Flight Controls Failure',
-				file: 'flightcontrolfailure',
-				for: 'AV-8B',
-				related: ['landing-runway']
-			}
-		]
-	}
-];
+	),
+	emergencySet('f5e', 'F-5E', ['landing-runway']),
+	emergencySet('av8b', 'AV-8B', ['landing-runway'])
+] satisfies EmergencyChecklists[];
 
 export function getRelatedChecklistsByAircraftAndFile(aircraft: string, file: string) {
 	const checklist = checklistStruct.find(

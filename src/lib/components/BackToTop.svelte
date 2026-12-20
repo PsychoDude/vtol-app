@@ -27,9 +27,11 @@
 <svelte:document onscroll={handleOnScroll} />
 
 <button
-	class="back-to-top fixed right-8 bottom-24 z-[100] cursor-pointer rounded bg-neutral-700 px-6 py-4 text-xl font-black text-white transition-all select-none hover:bg-neutral-600"
+	class={[
+		'back-to-top fixed right-8 bottom-24 z-[100] cursor-pointer rounded bg-neutral-700 px-6 py-4 text-xl font-black text-white transition-all select-none hover:bg-neutral-600',
+		{ hidden }
+	]}
 	onclick={goTop}
-	class:hidden
 >
 	&#9757;
 </button>

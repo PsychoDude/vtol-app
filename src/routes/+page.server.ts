@@ -12,7 +12,7 @@ export const load: PageServerLoad = async () => {
 		pages.push({ type: checklist.type, name: checklist.name, aircraft: checklist.aircraft });
 	});
 
-	if (pages.length <= 0) error(404, 'Data Not Found.');
+	if (pages.length <= 0) throw error(404, 'Data Not Found.');
 
 	return {
 		pages: pages

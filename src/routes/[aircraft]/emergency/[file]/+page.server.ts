@@ -6,7 +6,7 @@ import {
 	getChecklistParams,
 	emergencyChecklistsStruct,
 	getEmergencySlugs
-} from '#lib/checklists.js';
+} from '#lib/checklists.ts';
 import { getMarkdown } from '#lib/markdown.ts';
 import type { ChecklistItem, Related } from '#lib/types.ts';
 import { error } from '@sveltejs/kit';
@@ -25,8 +25,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const aircraftName = getAircraftName(params.aircraft);
 	const pageName = getPageName('emergency', params.file, params.aircraft);
 
-	if (!aircraftName) error(404, 'Aircraft Not Found.');
-	if (!pageName) error(404, 'Page Not Found.');
+	if (!aircraftName) throw error(404, 'Aircraft Not Found.');
+	if (!pageName) throw error(404, 'Page Not Found.');
 
 	const relatedChecklistsNames = getRelatedEmergencyChecklistsByAircraftAndFile(
 		params.aircraft,
